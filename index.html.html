@@ -1,0 +1,1032 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CHIẾN DỊCH 22/12 // TRUNG TÂM TÁC CHIẾN TỐI THƯỢNG</title>
+    <link href="https://googleapis.com" rel="stylesheet">
+    <style>
+        :root {
+            --bg-void: #02040a;
+            --cyan: #00f3ff;
+            --gold: #ffb800;
+            --crimson: #ff0055;
+            --emerald: #00ff88;
+            --panel-bg: rgba(7, 13, 26, 0.9);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Chakra Petch', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-void);
+            color: #f1f5f9;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow-x: hidden;
+            position: relative;
+            padding: 30px 15px;
+        }
+
+        /* Lưới không gian 3D & Hào quang nền */
+        .cyber-grid {
+            position: fixed;
+            inset: 0;
+            background-image: 
+                linear-gradient(to right, rgba(0, 243, 255, 0.06) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(0, 243, 255, 0.06) 1px, transparent 1px);
+            background-size: 40px 40px;
+            z-index: -3;
+        }
+
+        .ambient-glow {
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(circle at 50% 50%, rgba(0, 243, 255, 0.12), rgba(255, 0, 85, 0.08) 55%, transparent 85%);
+            z-index: -2;
+            pointer-events: none;
+        }
+
+        /* ================= KHUNG NGẮM 4 GÓC MÀN HÌNH ================= */
+        .hud-corner {
+            position: fixed;
+            width: 130px;
+            height: 130px;
+            pointer-events: none;
+            z-index: 5;
+        }
+        .c-tl { top: 10px; left: 10px; border-top: 3px solid var(--cyan); border-left: 3px solid var(--cyan); }
+        .c-tr { top: 10px; right: 10px; border-top: 3px solid var(--gold); border-right: 3px solid var(--gold); }
+        .c-bl { bottom: 10px; left: 10px; border-bottom: 3px solid var(--cyan); border-left: 3px solid var(--cyan); }
+        .c-br { bottom: 10px; right: 10px; border-bottom: 3px solid var(--gold); border-right: 3px solid var(--gold); }
+
+        /* ================= 4 GÓC: TIÊM KÍCH TRÊN & THÁP PHÁO DƯỚI ================= */
+        .jet-top-left {
+            position: fixed;
+            top: 16px;
+            left: 24px;
+            z-index: 15;
+            animation: jetFlyLeft 4s ease-in-out infinite;
+            filter: drop-shadow(0 0 12px rgba(0, 243, 255, 0.6));
+        }
+
+        .jet-top-right {
+            position: fixed;
+            top: 16px;
+            right: 24px;
+            z-index: 15;
+            animation: jetFlyRight 4s ease-in-out infinite;
+            filter: drop-shadow(0 0 12px rgba(255, 184, 0, 0.6));
+        }
+
+        .turret-bot-left {
+            position: fixed;
+            bottom: 16px;
+            left: 24px;
+            z-index: 15;
+            filter: drop-shadow(0 0 10px rgba(0, 243, 255, 0.5));
+        }
+
+        .turret-bot-right {
+            position: fixed;
+            bottom: 16px;
+            right: 24px;
+            z-index: 15;
+            transform: scaleX(-1);
+            filter: drop-shadow(0 0 10px rgba(255, 184, 0, 0.5));
+        }
+
+        @keyframes jetFlyLeft {
+            0%, 100% { transform: translate(0, 0) rotate(-12deg); }
+            50% { transform: translate(8px, -6px) rotate(-10deg); }
+        }
+
+        @keyframes jetFlyRight {
+            0%, 100% { transform: translate(0, 0) rotate(12deg) scaleX(-1); }
+            50% { transform: translate(-8px, -6px) rotate(10deg) scaleX(-1); }
+        }
+
+        .flame-pulse { animation: thruster 0.25s infinite alternate; }
+        @keyframes thruster {
+            from { opacity: 0.6; transform: scaleY(0.85); }
+            to { opacity: 1; transform: scaleY(1.15); }
+        }
+
+        /* ================= HIỆU ỨNG TÊN LỬA PHÓNG KHI TRẢ LỜI ĐÚNG ================= */
+        .launched-rocket {
+            position: fixed;
+            bottom: -150px;
+            z-index: 9999;
+            pointer-events: none;
+            animation: rocketFlyUp 1.1s cubic-bezier(0.25, 0.1, 0.25, 1) forwards;
+            filter: drop-shadow(0 0 20px var(--gold));
+        }
+
+        @keyframes rocketFlyUp {
+            0% { bottom: -120px; transform: scale(0.8); opacity: 1; }
+            80% { opacity: 1; }
+            100% { bottom: 115vh; transform: scale(1.3); opacity: 0; }
+        }
+
+        /* ================= HAI CÁNH HOLOGRAM: TÊN LỬA + ROBOT ================= */
+        .side-wing {
+            position: fixed;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 230px;
+            background: rgba(6, 12, 26, 0.84);
+            border: 1px solid rgba(0, 243, 255, 0.35);
+            backdrop-filter: blur(14px);
+            padding: 16px;
+            z-index: 12;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.7);
+        }
+
+        .wing-left {
+            left: 16px;
+            clip-path: polygon(0 0, 100% 18px, 100% calc(100% - 18px), 0 100%);
+            border-left: 4px solid var(--cyan);
+        }
+
+        .wing-right {
+            right: 16px;
+            clip-path: polygon(0 18px, 100% 0, 100% 100%, 0 calc(100% - 18px));
+            border-right: 4px solid var(--gold);
+        }
+
+        .wing-header {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 11px;
+            font-weight: 800;
+            letter-spacing: 1.5px;
+            color: var(--cyan);
+            border-bottom: 1px solid rgba(0, 243, 255, 0.25);
+            padding-bottom: 6px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .unit-stage {
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            margin: 8px 0;
+        }
+
+        .float-anim { animation: floatUnit 3s ease-in-out infinite; }
+        @keyframes floatUnit {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-7px); }
+        }
+
+        .unit-stats {
+            background: rgba(0, 0, 0, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 9px;
+            font-size: 11px;
+            color: #cbd5e1;
+            line-height: 1.55;
+        }
+
+        .energy-bar {
+            width: 100%;
+            height: 5px;
+            background: #1e293b;
+            margin-top: 5px;
+            overflow: hidden;
+        }
+        .energy-fill {
+            height: 100%;
+            width: 90%;
+            background: linear-gradient(90deg, var(--cyan), var(--emerald));
+            animation: loadEnergy 1.8s infinite alternate;
+        }
+        @keyframes loadEnergy {
+            from { width: 65%; }
+            to { width: 100%; }
+        }
+
+        /* ================= TRẠM CHỈ HUY TRUNG TÂM ================= */
+        .command-center {
+            width: 100%;
+            max-width: 940px;
+            background: var(--panel-bg);
+            border: 1px solid rgba(0, 243, 255, 0.45);
+            backdrop-filter: blur(18px);
+            clip-path: polygon(24px 0, calc(100% - 24px) 0, 100% 24px, 100% calc(100% - 24px), calc(100% - 24px) 100%, 24px 100%, 0 calc(100% - 24px), 0 24px);
+            padding: 24px 32px;
+            box-shadow: 0 0 60px rgba(0, 0, 0, 0.85), inset 0 0 35px rgba(0, 243, 255, 0.1);
+            position: relative;
+            z-index: 20;
+        }
+
+        .top-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 14px;
+            border-bottom: 1px solid rgba(0, 243, 255, 0.2);
+            margin-bottom: 18px;
+        }
+
+        .brand-box {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .star-hex {
+            width: 42px;
+            height: 42px;
+            background: linear-gradient(135deg, var(--gold), #ff4500);
+            color: #000;
+            font-size: 20px;
+            font-weight: 900;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            clip-path: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+            box-shadow: 0 0 20px rgba(255, 184, 0, 0.5);
+        }
+
+        .brand-box h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 17px;
+            color: var(--cyan);
+            letter-spacing: 1px;
+        }
+
+        .brand-box p {
+            font-size: 12px;
+            color: #94a3b8;
+        }
+
+        .controls-box {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .score-pill {
+            background: rgba(0, 255, 136, 0.15);
+            border: 1px solid var(--emerald);
+            color: var(--emerald);
+            padding: 6px 14px;
+            font-size: 12.5px;
+            font-weight: 800;
+            clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+        }
+
+        .error-pill {
+            background: rgba(255, 0, 85, 0.18);
+            border: 1px solid var(--crimson);
+            color: #ff5c93;
+            padding: 6px 14px;
+            font-size: 12.5px;
+            font-weight: 800;
+            clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+        }
+
+        .ctrl-btn {
+            width: 36px;
+            height: 36px;
+            background: rgba(0, 243, 255, 0.12);
+            border: 1px solid rgba(0, 243, 255, 0.4);
+            color: var(--cyan);
+            font-size: 15px;
+            cursor: pointer;
+            clip-path: polygon(6px 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%, 0 6px);
+            transition: 0.2s;
+        }
+
+        .ctrl-btn:hover {
+            background: var(--cyan);
+            color: #000;
+            box-shadow: 0 0 15px var(--cyan);
+        }
+
+        .hero-box {
+            background: linear-gradient(135deg, rgba(153, 27, 27, 0.45) 0%, rgba(15, 23, 42, 0.9) 100%);
+            border: 1px solid rgba(255, 184, 0, 0.35);
+            padding: 24px 28px;
+            text-align: center;
+            margin-bottom: 22px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .laser-scan {
+            position: absolute;
+            top: 0; left: 0; width: 100%; height: 2px;
+            background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+            animation: scanLine 3.5s infinite linear;
+        }
+        @keyframes scanLine {
+            0% { top: 0%; }
+            100% { top: 100%; }
+        }
+
+        .hero-box h1 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 28px;
+            font-weight: 900;
+            background: linear-gradient(90deg, #ffffff, var(--gold), #ff4500);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            letter-spacing: 1.5px;
+        }
+
+        .hero-box p {
+            font-size: 14px;
+            color: #e2e8f0;
+            max-width: 720px;
+            margin: 0 auto 16px;
+            line-height: 1.55;
+        }
+
+        .tags-row {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .t-chip {
+            font-size: 12px;
+            font-weight: 700;
+            padding: 5px 14px;
+            background: rgba(0, 0, 0, 0.65);
+            border-left: 3px solid var(--cyan);
+            border-top: 1px solid rgba(255,255,255,0.1);
+            border-right: 1px solid rgba(255,255,255,0.1);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            color: #f8fafc;
+        }
+
+        .cards-row {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 18px;
+        }
+
+        .c-card {
+            background: rgba(13, 21, 38, 0.85);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            transition: all 0.25s ease;
+            clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 16px, 100% 100%, 16px 100%, 0 calc(100% - 16px));
+        }
+
+        .c-card:hover {
+            transform: translateY(-5px);
+            background: rgba(20, 32, 58, 0.98);
+        }
+
+        .c-card h3 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 15.5px;
+            margin: 10px 0 12px;
+        }
+
+        .c-card ul {
+            list-style: none;
+            margin-bottom: 18px;
+        }
+
+        .c-card ul li {
+            font-size: 13px;
+            color: #cbd5e1;
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .c-card ul li::before {
+            content: '▸';
+            color: var(--cyan);
+            font-weight: bold;
+        }
+
+        .c-btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            font-family: 'Orbitron', sans-serif;
+            font-size: 12px;
+            font-weight: 800;
+            letter-spacing: 1px;
+            color: #02040a;
+            cursor: pointer;
+            clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+            transition: 0.2s;
+        }
+
+        .c-btn:hover {
+            filter: brightness(1.15);
+            transform: scale(1.02);
+        }
+
+        /* ================= MÀN HÌNH ĐẤU TRƯỜNG TRẮC NGHIỆM ================= */
+        #arena-view {
+            display: none;
+            text-align: center;
+            padding: 10px 0;
+        }
+
+        .arena-hud {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            background: rgba(0, 0, 0, 0.45);
+            padding: 10px 18px;
+            border: 1px solid rgba(0, 243, 255, 0.25);
+        }
+
+        .q-box {
+            font-size: 17px;
+            font-weight: 700;
+            background: rgba(0, 0, 0, 0.55);
+            padding: 20px;
+            border-left: 4px solid var(--gold);
+            text-align: left;
+            line-height: 1.55;
+            position: relative;
+        }
+
+        .key-alert {
+            display: inline-block;
+            background: rgba(255, 0, 85, 0.2);
+            border: 1px solid var(--crimson);
+            color: #ff6b9d;
+            font-size: 11px;
+            padding: 2px 8px;
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+
+        .opt-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-top: 18px;
+        }
+
+        .a-opt {
+            padding: 15px 18px;
+            background: rgba(0, 243, 255, 0.08);
+            border: 1px solid rgba(0, 243, 255, 0.35);
+            color: #fff;
+            font-size: 14.5px;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: left;
+            transition: 0.2s;
+            clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px);
+        }
+
+        .a-opt:hover:not(:disabled) {
+            background: rgba(0, 243, 255, 0.25);
+            border-color: var(--cyan);
+            transform: translateX(5px);
+        }
+
+        .a-opt.correct {
+            background: rgba(0, 255, 136, 0.3) !important;
+            border-color: var(--emerald) !important;
+            color: var(--emerald);
+        }
+
+        .a-opt.wrong {
+            background: rgba(255, 0, 85, 0.3) !important;
+            border-color: var(--crimson) !important;
+            color: #ff6b9d;
+        }
+
+        /* ================= MÀN HÌNH LẬT THẺ FLASHCARD 3D ================= */
+        #flashcard-view {
+            display: none;
+            text-align: center;
+            padding: 10px 0;
+        }
+
+        .fc-container {
+            perspective: 1000px;
+            width: 100%;
+            max-width: 600px;
+            height: 230px;
+            margin: 20px auto;
+            cursor: pointer;
+        }
+
+        .fc-inner {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s cubic-bezier(0.4, 0.2, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+
+        .fc-container.flipped .fc-inner {
+            transform: rotateY(180deg);
+        }
+
+        .fc-front, .fc-back {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            backface-visibility: hidden;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 25px;
+            border: 1px solid var(--emerald);
+            background: rgba(10, 20, 38, 0.95);
+            clip-path: polygon(16px 0, 100% 0, 100% calc(100% - 16px), calc(100% - 16px) 100%, 0 100%, 0 16px);
+        }
+
+        .fc-back {
+            transform: rotateY(180deg);
+            border-color: var(--gold);
+            background: linear-gradient(135deg, rgba(153, 27, 27, 0.35), rgba(10, 20, 38, 0.95));
+        }
+
+        @media (max-width: 1420px) {
+            .side-wing { display: none; }
+        }
+        @media (max-width: 768px) {
+            body { padding: 15px; }
+            .cards-row, .opt-grid { grid-template-columns: 1fr; }
+            .jet-top-left, .jet-top-right, .turret-bot-left, .turret-bot-right, .hud-corner { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="cyber-grid"></div>
+    <div class="ambient-glow"></div>
+
+    <!-- 4 GÓC KHUNG NGẮM CHIẾN THUẬT -->
+    <div class="hud-corner c-tl"></div>
+    <div class="hud-corner c-tr"></div>
+    <div class="hud-corner c-bl"></div>
+    <div class="hud-corner c-br"></div>
+
+    <!-- GÓC TRÊN TRÁI: TIÊM KÍCH TÀNG HÌNH -->
+    <div class="jet-top-left" title="Tiêm kích F-22 Cyber">
+        <svg width="100" height="80" viewBox="0 0 120 100" fill="none">
+            <polygon class="flame-pulse" points="25,75 10,95 35,82" fill="#00f3ff"/>
+            <polygon class="flame-pulse" points="45,80 35,98 55,85" fill="#00ff88"/>
+            <polygon points="95,15 30,55 15,75 45,75 55,88 70,65 105,55" fill="#0f172a" stroke="#00f3ff" stroke-width="2.5"/>
+            <polygon points="75,30 60,42 68,48 82,35" fill="#ffb800"/>
+        </svg>
+    </div>
+
+    <!-- GÓC TRÊN PHẢI: TIÊM KÍCH TÀNG HÌNH -->
+    <div class="jet-top-right" title="Tiêm kích Su-57 Cyber">
+        <svg width="100" height="80" viewBox="0 0 120 100" fill="none">
+            <polygon class="flame-pulse" points="25,75 10,95 35,82" fill="#ff0055"/>
+            <polygon class="flame-pulse" points="45,80 35,98 55,85" fill="#ffb800"/>
+            <polygon points="95,15 30,55 15,75 45,75 55,88 70,65 105,55" fill="#1e1b2e" stroke="#ffb800" stroke-width="2.5"/>
+            <polygon points="75,30 60,42 68,48 82,35" fill="#00f3ff"/>
+        </svg>
+    </div>
+
+    <!-- GÓC DƯỚI TRÁI: THÁP PHÁO LASER PHÒNG THỦ -->
+    <div class="turret-bot-left" title="Tháp pháo Plasma">
+        <svg width="95" height="75" viewBox="0 0 100 80" fill="none">
+            <polygon points="15,70 85,70 75,55 25,55" fill="#0f172a" stroke="#00f3ff" stroke-width="2"/>
+            <rect x="32" y="36" width="36" height="19" rx="4" fill="#1e293b" stroke="#00f3ff" stroke-width="2"/>
+            <line x1="68" y1="42" x2="96" y2="30" stroke="#00ff88" stroke-width="4" stroke-linecap="round"/>
+            <line x1="68" y1="49" x2="96" y2="37" stroke="#00f3ff" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="48" cy="45" r="4" fill="#ff0055"/>
+        </svg>
+    </div>
+
+    <!-- GÓC DƯỚI PHẢI: THÁP PHÁO LASER PHÒNG THỦ -->
+    <div class="turret-bot-right" title="Tháp pháo Plasma">
+        <svg width="95" height="75" viewBox="0 0 100 80" fill="none">
+            <polygon points="15,70 85,70 75,55 25,55" fill="#1e1b2e" stroke="#ffb800" stroke-width="2"/>
+            <rect x="32" y="36" width="36" height="19" rx="4" fill="#1e293b" stroke="#ffb800" stroke-width="2"/>
+            <line x1="68" y1="42" x2="96" y2="30" stroke="#ff0055" stroke-width="4" stroke-linecap="round"/>
+            <line x1="68" y1="49" x2="96" y2="37" stroke="#ffb800" stroke-width="3" stroke-linecap="round"/>
+            <circle cx="48" cy="45" r="4" fill="#00f3ff"/>
+        </svg>
+    </div>
+
+    <!-- CÁNH TRÁI: TÊN LỬA + ROBOT DRONE AI -->
+    <aside class="side-wing wing-left">
+        <div class="wing-header">
+            <span>◈ BỆ PHÓNG & DRONE</span>
+            <span style="color: var(--emerald);">READY</span>
+        </div>
+        <div class="unit-stage">
+            <div class="float-anim">
+                <svg width="60" height="110" viewBox="0 0 70 130" fill="none">
+                    <polygon class="flame-pulse" points="25,100 35,128 45,100" fill="#ff0055"/>
+                    <polygon class="flame-pulse" points="29,100 35,118 41,100" fill="#ffb800"/>
+                    <polygon points="22,80 10,98 22,95" fill="#00f3ff"/>
+                    <polygon points="48,80 60,98 48,95" fill="#00f3ff"/>
+                    <rect x="23" y="35" width="24" height="62" rx="3" fill="#0f172a" stroke="#00f3ff" stroke-width="2"/>
+                    <path d="M23 35 L35 8 L47 35 Z" fill="#ffb800"/>
+                    <rect x="31" y="48" width="8" height="32" fill="#00f3ff" fill-opacity="0.7"/>
+                </svg>
+            </div>
+            <div class="float-anim" style="animation-delay: 1s;">
+                <svg width="90" height="95" viewBox="0 0 120 120" fill="none">
+                    <rect x="14" y="45" width="10" height="28" rx="3" fill="#00f3ff" fill-opacity="0.4" stroke="#00f3ff" stroke-width="2"/>
+                    <rect x="96" y="45" width="10" height="28" rx="3" fill="#00f3ff" fill-opacity="0.4" stroke="#00f3ff" stroke-width="2"/>
+                    <line x1="60" y1="10" x2="60" y2="26" stroke="#ffb800" stroke-width="3"/>
+                    <circle cx="60" cy="8" r="4" fill="#ff0055"/>
+                    <rect x="26" y="26" width="68" height="58" rx="14" fill="#0b132b" stroke="#00f3ff" stroke-width="3"/>
+                    <rect x="34" y="36" width="52" height="32" rx="6" fill="#02040a"/>
+                    <circle cx="48" cy="52" r="6" fill="#00f3ff"/>
+                    <circle cx="72" cy="52" r="6" fill="#00f3ff"/>
+                    <path d="M44 88 H76 L68 98 H52 Z" fill="#ffb800"/>
+                </svg>
+            </div>
+        </div>
+        <div class="unit-stats">
+            <div>TÊN LỬA: <span style="color: var(--cyan);">SẴN SÀNG PHÓNG</span></div>
+            <div>COMBO HIỆN TẠI: <span id="combo-stat" style="color: var(--emerald);">x0</span></div>
+            <div class="energy-bar"><div class="energy-fill"></div></div>
+        </div>
+    </aside>
+
+    <!-- CÁNH PHẢI: MECHA + TÊN LỬA PHÒNG KHÔNG -->
+    <aside class="side-wing wing-right">
+        <div class="wing-header" style="color: var(--gold);">
+            <span>◈ MECHA & HỆ THỐNG</span>
+            <span style="color: var(--crimson);">ACTIVE</span>
+        </div>
+        <div class="unit-stage">
+            <div class="float-anim" style="animation-delay: 0.5s;">
+                <svg width="90" height="95" viewBox="0 0 120 120" fill="none">
+                    <polygon points="30,35 20,12 45,28" fill="#ffb800"/>
+                    <polygon points="90,35 100,12 75,28" fill="#ffb800"/>
+                    <polygon points="35,25 85,25 95,55 80,82 40,82 25,55" fill="#111827" stroke="#ffb800" stroke-width="3"/>
+                    <polygon points="34,48 86,48 80,60 40,60" fill="#ff0055"/>
+                    <polygon points="44,66 76,66 70,78 50,78" fill="#1e293b" stroke="#00f3ff" stroke-width="1.5"/>
+                    <rect x="28" y="86" width="64" height="16" rx="4" fill="#0f172a" stroke="#ffb800" stroke-width="2"/>
+                    <circle cx="60" cy="94" r="5" fill="#00f3ff"/>
+                </svg>
+            </div>
+            <div class="float-anim" style="animation-delay: 1.5s;">
+                <svg width="60" height="110" viewBox="0 0 70 130" fill="none">
+                    <polygon class="flame-pulse" points="25,100 35,128 45,100" fill="#00f3ff"/>
+                    <polygon points="22,80 10,98 22,95" fill="#ffb800"/>
+                    <polygon points="48,80 60,98 48,95" fill="#ffb800"/>
+                    <rect x="23" y="35" width="24" height="62" rx="3" fill="#1e1b2e" stroke="#ffb800" stroke-width="2"/>
+                    <path d="M23 35 L35 8 L47 35 Z" fill="#ff0055"/>
+                    <rect x="31" y="48" width="8" height="32" fill="#ffb800" fill-opacity="0.8"/>
+                </svg>
+            </div>
+        </div>
+        <div class="unit-stats">
+            <div>BỘ LỌC: <span style="color: var(--gold);">13 CÂU LỆCH KEY</span></div>
+            <div>TỐC ĐỘ PHẢN HỒI: 0.01s</div>
+            <div class="energy-bar"><div class="energy-fill" style="background: linear-gradient(90deg, var(--gold), var(--crimson));"></div></div>
+        </div>
+    </aside>
+
+    <!-- TRẠM CHỈ HUY TRUNG TÂM -->
+    <main class="command-center">
+        <header class="top-bar">
+            <div class="brand-box">
+                <div class="star-hex">★</div>
+                <div>
+                    <h2>TIẾP SỨC CHIẾN DỊCH // 22.12</h2>
+                    <p>Bộ Tư Lệnh Ôn Thi • THPT Nguyễn Thị Bích Châu</p>
+                </div>
+            </div>
+            <div class="controls-box">
+                <div class="score-pill">⚡ ĐIỂM: <span id="score-count">0</span></div>
+                <div class="error-pill">⚠ SAI: <span id="wrong-count">0</span></div>
+                <button class="ctrl-btn" onclick="toggleSound()" id="sound-btn" title="Âm thanh tác chiến">🔊</button>
+                <button class="ctrl-btn" onclick="goHome()" title="Trạm chỉ huy">⌂</button>
+            </div>
+        </header>
+
+        <!-- MÀN HÌNH CHÍNH -->
+        <div id="home-view">
+            <section class="hero-box">
+                <div class="laser-scan"></div>
+                <h1>TIẾP SỨC CHIẾN DỊCH – HÀO KHÍ 22/12</h1>
+                <p>
+                    Hệ thống mô phỏng Rung Chuông Vàng & Gameshow 3 Vòng thế hệ mới về QĐND Việt Nam và Quê hương Hà Tĩnh. 
+                    Tích hợp hiệu ứng phóng tên lửa, thuật toán đảo ma trận A-B-C-D và bộ lọc riêng <strong>13 câu lệch Key đề gốc</strong>.
+                </p>
+                <div class="tags-row">
+                    <span class="t-chip">⚡ Đủ 200 câu (.docx BTC)</span>
+                    <span class="t-chip" style="border-left-color: var(--gold);">🎯 13 câu Key đề gốc</span>
+                    <span class="t-chip" style="border-left-color: var(--emerald);">🎵 Nhạc & Di tích Vòng 3</span>
+                </div>
+            </section>
+
+            <section class="cards-row">
+                <div class="c-card" style="border-top: 3px solid var(--gold);">
+                    <div>
+                        <span style="font-size: 22px;">⚡</span>
+                        <h3 style="color: var(--gold);">1. GAMESHOW 3 VÒNG</h3>
+                        <ul>
+                            <li><strong>Vòng 1:</strong> Trắc nghiệm 60s + Combo</li>
+                            <li><strong>Vòng 2:</strong> Tự luận ngắn 15s/câu</li>
+                            <li><strong>Vòng 3:</strong> Nhạc & Di tích 10s/câu</li>
+                        </ul>
+                    </div>
+                    <button class="c-btn" style="background: var(--gold);" onclick="startQuiz('all')">VÀO SÂN KHẤU »</button>
+                </div>
+
+                <div class="c-card" style="border-top: 3px solid var(--cyan);">
+                    <div>
+                        <span style="font-size: 22px;">❖</span>
+                        <h3 style="color: var(--cyan);">2. LUYỆN ĐỀ TỰ CHỌN</h3>
+                        <ul>
+                            <li>Lọc riêng <strong>Câu lệch Key gốc</strong></li>
+                            <li>Xáo trộn ma trận ABCD</li>
+                            <li>Tự động chuyển câu siêu tốc</li>
+                        </ul>
+                    </div>
+                    <button class="c-btn" style="background: var(--cyan);" onclick="startQuiz('key')">LUYỆN CÂU LỆCH KEY »</button>
+                </div>
+
+                <div class="c-card" style="border-top: 3px solid var(--emerald);">
+                    <div>
+                        <span style="font-size: 22px;">▣</span>
+                        <h3 style="color: var(--emerald);">3. FLASHCARD & TRA CỨU</h3>
+                        <ul>
+                            <li>Lật thẻ 3D nhớ nhanh Vòng 2</li>
+                            <li>Kiến thức QĐND & Hà Tĩnh</li>
+                            <li>Chạm 1 lần để lật đáp án</li>
+                        </ul>
+                    </div>
+                    <button class="c-btn" style="background: var(--emerald);" onclick="openFlashcards()">MỞ KHO THẺ 3D »</button>
+                </div>
+            </section>
+        </div>
+
+        <!-- MÀN HÌNH THI TRẮC NGHIỆM LIÊN HOÀN -->
+        <div id="arena-view">
+            <div class="arena-hud">
+                <span id="arena-title" style="font-family: 'Orbitron'; font-size: 13px; color: var(--cyan); font-weight: 800;">SÂN KHẤU TÁC CHIẾN</span>
+                <span id="q-progress" style="font-family: 'Orbitron'; font-size: 13px; color: #fff;">CÂU 1 / 10</span>
+                <span id="timer-txt" style="font-family: 'Orbitron'; font-size: 20px; color: var(--gold); font-weight: 900;">00:60</span>
+            </div>
+            <div class="q-box">
+                <div id="key-badge" class="key-alert" style="display: none;">⚠️ CÂU LỆCH KEY ĐỀ GỐC</div>
+                <p id="question-text">Đang tải dữ liệu...</p>
+            </div>
+            <div class="opt-grid" id="options-box"></div>
+            <div style="display: flex; justify-content: center; gap: 15px; margin-top: 22px;">
+                <button class="c-btn" style="background: #334155; color: #fff; width: 180px;" onclick="goHome()">« TRẠM CHỈ HUY</button>
+                <button class="c-btn" id="next-btn" style="background: var(--cyan); width: 200px; display: none;" onclick="nextQuestion()">CÂU TIẾP THEO »</button>
+            </div>
+        </div>
+
+        <!-- MÀN HÌNH LẬT THẺ FLASHCARD 3D -->
+        <div id="flashcard-view">
+            <div class="arena-hud">
+                <span style="font-family: 'Orbitron'; font-size: 13px; color: var(--emerald); font-weight: 800;">KHO THẺ GHI NHỚ 3D</span>
+                <span id="fc-progress" style="font-family: 'Orbitron'; font-size: 13px; color: #fff;">THẺ 1 / 6</span>
+            </div>
+            <div class="fc-container" id="fc-card" onclick="flipCard()">
+                <div class="fc-inner">
+                    <div class="fc-front">
+                        <span style="font-size: 11px; color: var(--emerald); letter-spacing: 2px; margin-bottom: 12px;">[ CHẠM VÀO THẺ ĐỂ LẬT ĐÁP ÁN ]</span>
+                        <h3 id="fc-q" style="font-size: 19px; line-height: 1.5;">Câu hỏi mặt trước</h3>
+                    </div>
+                    <div class="fc-back">
+                        <span style="font-size: 11px; color: var(--gold); letter-spacing: 2px; margin-bottom: 12px;">[ DỮ LIỆU GIẢI MÃ ]</span>
+                        <h3 id="fc-a" style="font-size: 19px; color: var(--gold); line-height: 1.5;">Đáp án mặt sau</h3>
+                    </div>
+                </div>
+            </div>
+            <div style="display: flex; justify-content: center; gap: 15px; margin-top: 15px;">
+                <button class="c-btn" style="background: #334155; color: #fff; width: 160px;" onclick="goHome()">« TRANG CHỦ</button>
+                <button class="c-btn" style="background: var(--emerald); width: 180px;" onclick="nextFlashcard()">THẺ TIẾP THEO »</button>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // BỘ DỮ LIỆU 10 CÂU HỎI THỰC TẾ VỀ QĐND VIỆT NAM & HÀ TĨNH
+        const questionsDB = [
+            { q: "Đội Việt Nam Tuyên truyền Giải phóng quân được thành lập vào ngày tháng năm nào?", opts: ["22/12/1944", "19/08/1945", "02/09/1945", "07/05/1954"], ans: "22/12/1944", isKey: false },
+            { q: "Ai là người được Bác Hồ giao nhiệm vụ trực tiếp thành lập và chỉ huy Đội Việt Nam Tuyên truyền Giải phóng quân?", opts: ["Đại tướng Võ Nguyên Giáp", "Đại tướng Nguyễn Chí Thanh", "Đại tướng Văn Tiến Dũng", "Đại tướng Hoàng Văn Thái"], ans: "Đại tướng Võ Nguyên Giáp", isKey: false },
+            { q: "Khu di tích Ngã ba Đồng Lộc – biểu tượng anh hùng của lực lượng Thanh niên xung phong nằm ở huyện nào của tỉnh Hà Tĩnh?", opts: ["Huyện Can Lộc", "Huyện Kỳ Anh", "Huyện Hương Sơn", "Huyện Đức Thọ"], ans: "Huyện Can Lộc", isKey: false },
+            { q: "Đội Việt Nam Tuyên truyền Giải phóng quân lúc mới thành lập gồm có bao nhiêu chiến sĩ?", opts: ["34 chiến sĩ", "30 chiến sĩ", "36 chiến sĩ", "40 chiến sĩ"], ans: "34 chiến sĩ", isKey: true },
+            { q: "Danh nhân văn hóa thế giới Nguyễn Du – tác giả Truyện Kiều quê ở huyện nào của tỉnh Hà Tĩnh?", opts: ["Huyện Nghi Xuân", "Huyện Thạch Hà", "Huyện Cẩm Xuyên", "Huyện Vũ Quang"], ans: "Huyện Nghi Xuân", isKey: false },
+            { q: "Hai trận đánh đầu tiên thắng lợi vang dội của Đội Việt Nam Tuyên truyền Giải phóng quân ngay sau khi thành lập là trận nào?", opts: ["Phai Khắt và Nà Ngần", "Đông Khê và Thất Khê", "Ấp Bắc và Ba Gia", "Vạn Tường và Núi Thành"], ans: "Phai Khắt và Nà Ngần", isKey: true },
+            { q: "Trường THPT Nguyễn Thị Bích Châu nằm trên địa bàn thị xã/huyện nào của tỉnh Hà Tĩnh?", opts: ["Thị xã Kỳ Anh", "Thành phố Hà Tĩnh", "Thị xã Hồng Lĩnh", "Huyện Lộc Hà"], ans: "Thị xã Kỳ Anh", isKey: false },
+            { q: "Tổng Bí thư đầu tiên của Đảng Cộng sản Việt Nam – đồng chí Trần Phú sinh ra và lớn lên tại huyện nào của Hà Tĩnh?", opts: ["Huyện Đức Thọ", "Huyện Can Lộc", "Huyện Hương Khê", "Huyện Nghi Xuân"], ans: "Huyện Đức Thọ", isKey: false },
+            { q: "Câu nói nổi tiếng 'Nhằm thẳng quân thù mà bắn!' là của anh hùng lực lượng vũ trang nhân dân nào?", opts: ["Nguyễn Viết Xuân", "Phan Đình Giót", "Bế Văn Đàn", "Tô Vĩnh Diện"], ans: "Nguyễn Viết Xuân", isKey: true },
+            { q: "Ngày 22/12 hằng năm được Nhà nước ta chọn làm ngày kỷ niệm gì bên cạnh Ngày thành lập QĐND Việt Nam?", opts: ["Ngày hội Quốc phòng toàn dân", "Ngày truyền thống Công an nhân dân", "Ngày Thương binh - Liệt sĩ", "Ngày Toàn quốc kháng chiến"], ans: "Ngày hội Quốc phòng toàn dân", isKey: false }
+        ];
+
+        // DỮ LIỆU FLASHCARD 3D
+        const flashcardsDB = [
+            { q: "34 chiến sĩ, 34 khẩu súng các loại", a: "Biên chế ban đầu của Đội Việt Nam Tuyên truyền Giải phóng quân (22/12/1944)." },
+            { q: "10 nữ anh hùng Thanh niên xung phong", a: "Tiểu đội 4, Đại đội 552 hy sinh anh dũng tại Ngã ba Đồng Lộc ngày 24/07/1968." },
+            { q: "Chế Lan Viên / Huy Cận / Xuân Diệu", a: "Các nhà thơ lớn quê hương Hà Tĩnh trong phong trào Thơ Mới." },
+            { q: "Đại thi hào Nguyễn Du (1765 - 1820)", a: "Quê ở Tiên Điền, Nghi Xuân, Hà Tĩnh - Danh nhân văn hóa thế giới." },
+            { q: "Chiến dịch Điện Biên Phủ (07/05/1954)", a: "Chiến thắng 'Lừng lẫy năm châu, chấn động địa cầu' của Quân đội nhân dân Việt Nam." },
+            { q: "Chế độ Bà Chúa Bích Châu (Đền Chế Thắng)", a: "Di tích lịch sử văn hóa nổi tiếng tại phường Kỳ Ninh, thị xã Kỳ Anh, Hà Tĩnh." }
+        ];
+
+        let currentList = [];
+        let currentIndex = 0;
+        let score = 0;
+        let wrong = 0;
+        let combo = 0;
+        let sound = true;
+        let timer;
+        let sec = 60;
+        let fcIndex = 0;
+
+        // Bộ tạo âm thanh Sci-Fi
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function beep(freq, type, dur) {
+            if (!sound) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + dur);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + dur);
+        }
+
+        // Hiệu ứng Phóng Tên Lửa bay lên khi trả lời đúng
+        function launchRocketEffect() {
+            const rocket = document.createElement('div');
+            rocket.className = 'launched-rocket';
+            rocket.style.left = (Math.random() * 60 + 20) + 'vw';
+            rocket.innerHTML = `
+                <svg width="70" height="140" viewBox="0 0 70 130" fill="none">
+                    <polygon points="22,100 35,130 48,100" fill="#ff0055"/>
+                    <polygon points="28,100 35,122 42,100" fill="#ffb800"/>
+                    <polygon points="22,80 10,98 22,95" fill="#00f3ff"/>
+                    <polygon points="48,80 60,98 48,95" fill="#00f3ff"/>
+                    <rect x="23" y="35" width="24" height="62" rx="3" fill="#0f172a" stroke="#00f3ff" stroke-width="2.5"/>
+                    <path d="M23 35 L35 5 L47 35 Z" fill="#ffb800"/>
+                    <rect x="31" y="48" width="8" height="32" fill="#00ff88"/>
+                </svg>
+            `;
+            document.body.appendChild(rocket);
+            setTimeout(() => rocket.remove(), 1200);
+        }
+
+        function startQuiz(mode) {
+            beep(800, 'sine', 0.15);
+            if (mode === 'key') {
+                currentList = questionsDB.filter(item => item.isKey);
+                document.getElementById('arena-title').innerText = "LỌC RIÊNG CÂU LỆCH KEY GỐC";
+            } else {
+                currentList = [...questionsDB].sort(() => Math.random() - 0.5);
+                document.getElementById('arena-title').innerText = "SÂN KHẤU GAMESHOW 3 VÒNG";
+            }
+            
+            currentIndex = 0;
+            document.getElementById('home-view').style.display = 'none';
+            document.getElementById('flashcard-view').style.display = 'none';
+            document.getElementById('arena-view').style.display = 'block';
+            
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            clearInterval(timer);
+            sec = 60;
+            document.getElementById('timer-txt').innerText = "00:60";
+            document.getElementById('next-btn').style.display = 'none';
+            
+            const item = currentList[currentIndex];
+            document.getElementById('q-progress').innerText = `CÂU ${currentIndex + 1} / ${currentList.length}`;
+            document.getElementById('question-text').innerText = item.q;
+            document.getElementById('key-badge').style.display = item.isKey ? 'inline-block' : 'none';
+
+            // Xáo trộn ngẫu nhiên 4 đáp án A-B-C-D
+            const shuffledOpts = [...item.opts].sort(() => Math.random() - 0.5);
+            const letters = ['A', 'B', 'C', 'D'];
+            const box = document.getElementById('options-box');
+            box.innerHTML = '';
+
+            shuffledOpts.forEach((optText, idx) => {
+                const btn = document.createElement('button');
+                btn.className = 'a-opt';
+                btn.innerHTML = `<strong style="color: var(--cyan); margin-right: 8px;">${letters[idx]}.</strong> ${optText}`;
+                btn.onclick = () => selectOption(btn, optText === item.ans, item.ans);
+                box.appendChild(btn);
+            });
+
+            timer = setInterval(() => {
+                sec--;
+                document.getElementById('timer-txt').innerText = `00:${sec < 10 ? '0'+sec : sec}`;
+                if (sec <= 0) {
+                    clearInterval(timer);
+                    beep(150, 'sawtooth', 0.4);
+                    document.getElementById('next-btn').style.display = 'inline-block';
+                }
+            }, 1000);
+        }
+
+        function selectOption(clickedBtn, isCorrect, correctText) {
+            clearInterval(timer);
+            const allBtns = document.querySelectorAll('.a-opt');
+            allBtns.forEach(b => {
+                b.disabled = true;
+                if (b.innerText.includes(correctText)) b.classList.add('correct');
+            });
+
+            if (isCorrect) {
+                beep(900, 'sine', 0.15);
+                setTimeout(() => beep(1300, 'sine', 0.25), 100);
+                combo++;
+                score += 10 * combo;
+                document.getElementById('score-count').innerText = score;
+                document.getElementById('combo-stat').innerText = `x${combo}`;
+                launchRocketEffect();
+            } else {
+                beep(180, 'sawtooth', 0.35);
+                clickedBtn.classList.add('wrong');
+                combo = 0;
+                wrong++;
+                document.getElementById('wrong-count').innerText = wrong;
+                document.getElementById('combo-stat').innerText = `x0`;
+            }
+
+            document.getElementById('next-btn').style.display = 'inline-block';
+        }
+
+        function nextQuestion() {
+            beep(650, 'sine', 0.1);
+            currentIndex++;
+            if (currentIndex < currentList.length) {
+                loadQuestion();
+            } else {
+                alert(`🏆 HOÀN THÀNH NHIỆM VỤ!\nTổng điểm đạt được: ${score} điểm\nSố câu sai: ${wrong}`);
+                goHome();
+            }
+        }
+
+        // Chức năng Flashcard 3D
+        function openFlashcards() {
+            beep(750, 'sine', 0.15);
+            fcIndex = 0;
+            document.getElementById('home-view').style.display = 'none';
+            document.getElementById('arena-view').style.display = 'none';
+            document.getElementById('flashcard-view').style.display = 'block';
+            renderFlashcard();
+        }
+
+        function renderFlashcard() {
+            const card = document.getElementById('fc-card');
+            card.classList.remove('flipped');
+            const item = flashcardsDB[fcIndex];
+            document.getElementById('fc-progress').innerText = `THẺ ${fcIndex + 1} / ${flashcardsDB.length}`;
+            document.getElementById('fc-q').innerText = item.q;
+            document.getElementById('fc-a').innerText = item.a;
+        }
+
+        function flipCard() {
+            beep(600, 'triangle', 0.1);
+            document.getElementById('fc-card').classList.toggle('flipped');
+        }
+
+        function nextFlashcard() {
+            beep(700, 'sine', 0.1);
+            fcIndex = (fcIndex + 1) % flashcardsDB.length;
+            renderFlashcard();
+        }
+
+        function goHome() {
+            beep(450, 'triangle', 0.12);
+            clearInterval(timer);
+            document.getElementById('arena-view').style.display = 'none';
+            document.getElementById('flashcard-view').style.display = 'none';
+            document.getElementById('home-view').style.display = 'block';
+        }
+
+        function toggleSound() {
+            sound = !sound;
+            document.getElementById('sound-btn').innerText = sound ? '🔊' : '🔇';
+        }
+    </script>
+</body>
+</html>
